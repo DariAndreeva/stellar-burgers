@@ -1,14 +1,31 @@
 import { FC, memo } from 'react';
 import { useLocation } from 'react-router-dom';
-
+import { useSelector, useDispatch } from '../../services/store';
+import {
+  addIngredient,
+  selectIngredientCount
+} from '../../services/slices/burgerConstructorSlice';
 import { BurgerIngredientUI } from '@ui';
 import { TBurgerIngredientProps } from './type';
 
 export const BurgerIngredient: FC<TBurgerIngredientProps> = memo(
-  ({ ingredient, count }) => {
+  ({ ingredient }) => {
     const location = useLocation();
+    const dispatch = useDispatch();
 
-    const handleAdd = () => {};
+    // Получаем count из стора
+    const count = useSelector((state) =>
+      selectIngredientCount(state, ingredient._id)
+    );
+
+    const handleAdd = () => {
+      dispatch(
+        addIngredient({
+          ...ingredient,
+          id: Math.random().toString()
+        })
+      );
+    };
 
     return (
       <BurgerIngredientUI

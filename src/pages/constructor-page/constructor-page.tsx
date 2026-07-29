@@ -1,8 +1,10 @@
-import { FC } from 'react';
-import { useSelector } from '../../services/store';
+import { FC, useEffect } from 'react';
+import { useSelector, useDispatch } from '../../services/store';
 import {
   selectIsIngredientsLoading,
-  selectIngredientsError
+  selectIngredientsError,
+  selectIngredients,
+  fetchIngredients
 } from '../../services/slices/ingredientsSlice';
 
 import styles from './constructor-page.module.css';
@@ -12,8 +14,14 @@ import { BurgerConstructor } from '../../components';
 import { Preloader } from '../../components/ui';
 
 export const ConstructorPage: FC = () => {
+  const dispatch = useDispatch();
   const isLoading = useSelector(selectIsIngredientsLoading);
   const error = useSelector(selectIngredientsError);
+  const ingredients = useSelector(selectIngredients);
+
+  useEffect(() => {
+    dispatch(fetchIngredients());
+  }, [dispatch]);
 
   if (isLoading) {
     return (

@@ -1,32 +1,30 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { getIngredientsApi } from '../../utils/burger-api';
 import { TIngredient } from '@utils-types';
+import { getIngredientsApi } from '../../utils/burger-api';
 
-type TIngredientsState = {
-  ingredients: TIngredient[];
-  loading: boolean;
-  error: string | null;
-};
-
-const initialState: TIngredientsState = {
-  ingredients: [],
-  loading: false,
-  error: null
-};
-
-export const fetchIngredientsApi = createAsyncThunk(
+export const fetchIngredients = createAsyncThunk(
   'ingredients/fetchIngredients',
   async (_, { rejectWithValue }) => {
     try {
       const data = await getIngredientsApi();
       return data;
-    } catch (err) {
-      return rejectWithValue(
-        err instanceof Error ? err.message : 'Unknown error'
-      );
+    } catch (error) {
+      return rejectWithValue(error);
     }
   }
 );
+
+type TIngredientsState = {
+  items: TIngredient[];
+  loading: boolean;
+  error: string | null;
+};
+
+const initialState: TIngredientsState = {
+  items: [],
+  loading: false,
+  error: null
+};
 
 const ingredientsSlice = createSlice({
   name: 'ingredients',
@@ -34,28 +32,25 @@ const ingredientsSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(fetchIngredientsApi.pending, (state) => {
+      .addCase(fetchIngredients.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
-      .addCase(fetchIngredientsApi.fulfilled, (state, action) => {
+      .addCase(fetchIngredients.fulfilled, (state, action) => {
         state.loading = false;
-        state.ingredients = action.payload;
+        state.items = action.payload;
       })
-      .addCase(fetchIngredientsApi.rejected, (state, action) => {
+      .addCase(fetchIngredients.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       });
   }
 });
 
-export const selectIngredients = (state: { ingredients: TIngredientsState }) =>
-  state.ingredients.ingredients;
-export const selectIsIngredientsLoading = (state: {
-  ingredients: TIngredientsState;
-}) => state.ingredients.loading;
-export const selectIngredientsError = (state: {
-  ingredients: TIngredientsState;
-}) => state.ingredients.error;
-
 export default ingredientsSlice.reducer;
+
+export const selectIngredients = (state: any) => state.ingredients?.items || [];
+export const selectIsIngredientsLoading = (state: any) =>
+  state.ingredients?.loading || false;
+export const selectIngredientsError = (state: any) =>
+  state.ingredients?.error || null;

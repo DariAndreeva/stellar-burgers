@@ -1,5 +1,10 @@
-import { useEffect } from 'react';
-import { Routes, Route, Location, useLocation } from 'react-router-dom';
+import { FC } from 'react';
+import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+
+import { AppHeader } from '@components';
+import { Modal, OrderInfo, IngredientDetails } from '@components';
+import { ProtectedRoute } from '../protected-route/protected-route';
+
 import {
   ConstructorPage,
   Feed,
@@ -11,51 +16,22 @@ import {
   ProfileOrders,
   NotFound404
 } from '@pages';
-import { Modal, IngredientDetails, OrderInfo, AppHeader } from '@components';
-import { ProtectedRoute } from '../protected-route/protected-route';
-import {
-  fetchIngredientsApi,
-  selectIngredients,
-  selectIsIngredientsLoading,
-  selectIngredientsError
-} from '../../services/slices/ingredientsSlice';
-import { Preloader } from '@ui';
-import { useDispatch, useSelector } from '../../services/store';
-import styles from './app.module.css';
 
-const BackgroundModal = ({
-  children,
-  title
-}: {
-  children: React.ReactNode;
-  title?: string;
-}) => (
-  <Modal title={title || ''} onClose={() => window.history.back()}>
-    {children}
-  </Modal>
-);
-
-const App = () => {
-  const dispatch = useDispatch();
+const App: FC = () => {
   const location = useLocation();
-  const background = location.state?.background as Location | undefined;
+  const navigate = useNavigate();
 
-  const ingredients = useSelector(selectIngredients);
-  const isIngredientsLoading = useSelector(selectIsIngredientsLoading);
-  const error = useSelector(selectIngredientsError);
-
-  useEffect(() => {
-    dispatch(fetchIngredientsApi());
-  }, [dispatch]);
+  const handleCloseModal = () => navigate(-1);
 
   return (
-    <div className={styles.app}>
+    <div className='app'>
       <AppHeader />
-
-      <Routes location={background || location}>
+      <Routes location={location} key={location.key}>
+        {/* Основные страницы */}
         <Route path='/' element={<ConstructorPage />} />
         <Route path='/feed' element={<Feed />} />
 
+        {/* Защищённые маршруты для неавторизованных (login/register/forgot/reset) */}
         <Route
           path='/login'
           element={
@@ -89,6 +65,7 @@ const App = () => {
           }
         />
 
+        {/* Защищённые маршруты для авторизованных */}
         <Route
           path='/profile'
           element={
@@ -105,49 +82,38 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+        <Route
+          path='/profile/orders/:number'
+          element={
+            <ProtectedRoute>
+              <Modal title='' onClose={handleCloseModal}>
+                <OrderInfo />
+              </Modal>
+            </ProtectedRoute>
+          }
+        />
 
+        {/* Модальные окна, управляемые роутингом */}
+        <Route
+          path='/feed/:number'
+          element={
+            <Modal title='' onClose={handleCloseModal}>
+              <OrderInfo />
+            </Modal>
+          }
+        />
+        <Route
+          path='/ingredients/:id'
+          element={
+            <Modal title='Детали ингредиента' onClose={handleCloseModal}>
+              <IngredientDetails />
+            </Modal>
+          }
+        />
+
+        {/* 404 */}
         <Route path='*' element={<NotFound404 />} />
       </Routes>
-
-      {background && (
-        <Routes>
-          <Route
-            path='/ingredients/:id'
-            element={
-              <BackgroundModal title='Детали ингредиента'>
-                <IngredientDetails />
-              </BackgroundModal>
-            }
-          />
-          <Route
-            path='/feed/:number'
-            element={
-              <BackgroundModal title='Информация о заказе'>
-                <OrderInfo />
-              </BackgroundModal>
-            }
-          />
-          <Route
-            path='/profile/orders/:number'
-            element={
-              <BackgroundModal title='Информация о заказе'>
-                <OrderInfo />
-              </BackgroundModal>
-            }
-          />
-        </Routes>
-      )}
-
-      {isIngredientsLoading && !background && (
-        <div className={styles.preloaderOverlay}>
-          <Preloader />
-        </div>
-      )}
-      {error && !background && (
-        <div className={`${styles.error} text text_type_main-medium pt-4`}>
-          {error}
-        </div>
-      )}
     </div>
   );
 };
