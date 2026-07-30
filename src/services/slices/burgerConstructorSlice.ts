@@ -1,14 +1,54 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, PayloadAction, createAsyncThunk } from '@reduxjs/toolkit';
 import { TConstructorIngredient } from '@utils-types';
+import { orderBurgerApi } from '../../utils/burger-api';
+
+// Тип ответа от API при успешном заказе
+type TOrderSuccess = {
+  name: string;
+  order: {
+    _id: string;
+    status: string;
+    name: string;
+    owner: {
+      name: string;
+      email: string;
+      createdAt: string;
+      updatedAt: string;
+    };
+    createdAt: string;
+    updatedAt: string;
+    number: number;
+    price: number;
+  };
+};
+
+export const sendOrder = createAsyncThunk<
+  TOrderSuccess,
+  string[],
+  { rejectValue: string }
+>('order/sendOrder', async (ingredientsIds, { rejectWithValue }) => {
+  try {
+    const response = await orderBurgerApi(ingredientsIds);
+    return response;
+  } catch (error: any) {
+    return rejectWithValue(error.message || 'Ошибка оформления заказа');
+  }
+});
 
 type TBurgerConstructorState = {
   bun: TConstructorIngredient | null;
   ingredients: TConstructorIngredient[];
+  orderRequest: boolean;
+  orderModalData: TOrderSuccess['order'] | null;
+  error: string | null;
 };
 
 const initialState: TBurgerConstructorState = {
   bun: null,
-  ingredients: []
+  ingredients: [],
+  orderRequest: false,
+  orderModalData: null,
+  error: null
 };
 
 export const burgerConstructorSlice = createSlice({
@@ -46,7 +86,30 @@ export const burgerConstructorSlice = createSlice({
     clearConstructor(state) {
       state.bun = null;
       state.ingredients = [];
+      state.orderModalData = null;
+      state.error = null;
+    },
+    resetOrderState(state) {
+      state.orderRequest = false;
+      state.orderModalData = null;
+      state.error = null;
     }
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(sendOrder.pending, (state) => {
+        state.orderRequest = true;
+        state.error = null;
+      })
+      .addCase(sendOrder.fulfilled, (state, action) => {
+        state.orderRequest = false;
+        state.orderModalData = action.payload.order;
+      })
+      .addCase(sendOrder.rejected, (state, action) => {
+        state.orderRequest = false;
+        state.error =
+          action.payload || 'Произошла ошибка при оформлении заказа';
+      });
   }
 });
 
@@ -55,7 +118,8 @@ export const {
   removeIngredient,
   moveIngredientUp,
   moveIngredientDown,
-  clearConstructor
+  clearConstructor,
+  resetOrderState
 } = burgerConstructorSlice.actions;
 
 export default burgerConstructorSlice.reducer;
@@ -63,14 +127,17 @@ export default burgerConstructorSlice.reducer;
 // Селекторы
 export const selectConstructorBun = (state: any) =>
   state.burgerConstructor?.bun ?? null;
-
 export const selectConstructorIngredients = (state: any) =>
   state.burgerConstructor?.ingredients ?? [];
-
-// Новый селектор для подсчёта количества ингредиентов в конструкторе
 export const selectIngredientCount = (state: any, ingredientId: string) => {
   const ingredients = state.burgerConstructor?.ingredients ?? [];
   return ingredients.filter(
     (item: TConstructorIngredient) => item._id === ingredientId
   ).length;
 };
+export const selectOrderRequest = (state: any) =>
+  state.burgerConstructor?.orderRequest ?? false;
+export const selectOrderModalData = (state: any) =>
+  state.burgerConstructor?.orderModalData ?? null;
+export const selectOrderError = (state: any) =>
+  state.burgerConstructor?.error ?? null;

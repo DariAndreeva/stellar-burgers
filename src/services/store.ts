@@ -7,10 +7,16 @@ import {
 
 import ingredientsReducer from './slices/ingredientsSlice';
 import burgerConstructorReducer from './slices/burgerConstructorSlice';
+import userReducer from './slices/userSlice';
+import feedReducer from './slices/feedSlice';
+import ordersReducer from './slices/orderSlice';
 
 const rootReducer = {
   ingredients: ingredientsReducer,
-  burgerConstructor: burgerConstructorReducer // <-- Изменено здесь
+  burgerConstructor: burgerConstructorReducer,
+  user: userReducer,
+  feed: feedReducer,
+  orders: ordersReducer // <-- Добавь этот редьюсер
 };
 
 const store = configureStore({

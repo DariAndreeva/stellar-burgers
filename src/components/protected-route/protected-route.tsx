@@ -1,8 +1,10 @@
 import { FC } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { useSelector } from '../../services/store';
+import { selectUser } from '../../services/slices/userSlice';
 
 type TProtectedRouteProps = {
-  children: JSX.Element;
+  children: React.ReactElement;
   onlyUnAuth?: boolean;
 };
 
@@ -11,15 +13,18 @@ export const ProtectedRoute: FC<TProtectedRouteProps> = ({
   onlyUnAuth
 }) => {
   const location = useLocation();
+  const user = useSelector(selectUser);
 
-  // TODO: На Шаге 2 здесь будет проверка isAuthChecked и user
-  // Пока просто возвращаем children или заглушку, если нужно
-
-  if (!onlyUnAuth) {
-    return children;
+  // Если маршрут только для неавторизованных (login/register)
+  if (onlyUnAuth && user) {
+    const { from } = location.state || { from: { pathname: '/' } };
+    return <Navigate to={from} />;
   }
 
-  // Если onlyUnAuth=true, а пользователь уже "авторизован" (пока заглушка),
-  // можно редиректить на главную. Но пока оставляем как есть для каркаса.
+  // Если маршрут только для авторизованных (profile)
+  if (!onlyUnAuth && !user) {
+    return <Navigate to='/login' state={{ from: location }} />;
+  }
+
   return children;
 };

@@ -1,37 +1,59 @@
-import { FC } from 'react';
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
-
-import { AppHeader } from '@components';
-import { Modal, OrderInfo, IngredientDetails } from '@components';
-import { ProtectedRoute } from '../protected-route/protected-route';
+import { FC, useEffect } from 'react';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from '../../services/store';
+import {
+  fetchIngredients,
+  selectIngredients
+} from '../../services/slices/ingredientsSlice';
+import { getUser, selectIsAuthChecked } from '../../services/slices/userSlice';
+import { getCookie } from '../../utils/cookie';
 
 import {
   ConstructorPage,
   Feed,
-  Login,
-  Register,
   ForgotPassword,
-  ResetPassword,
+  Login,
+  NotFound404,
   Profile,
   ProfileOrders,
-  NotFound404
+  Register,
+  ResetPassword
 } from '@pages';
+import { Modal, OrderInfo, IngredientDetails, AppHeader } from '@components';
+import { ProtectedRoute } from '../protected-route';
 
 const App: FC = () => {
+  const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
+  const ingredients = useSelector(selectIngredients);
+  const isAuthChecked = useSelector(selectIsAuthChecked);
 
-  const handleCloseModal = () => navigate(-1);
+  useEffect(() => {
+    dispatch(fetchIngredients());
+
+    // Восстановление сессии при перезагрузке
+    if (getCookie('accessToken')) {
+      dispatch(getUser());
+    }
+  }, [dispatch]);
+
+  const handleCloseModal = () => {
+    navigate(-1);
+  };
+
+  const background = location.state?.background;
 
   return (
-    <div className='app'>
+    <>
       <AppHeader />
-      <Routes location={location} key={location.key}>
-        {/* Основные страницы */}
+
+      <Routes location={background || location}>
         <Route path='/' element={<ConstructorPage />} />
         <Route path='/feed' element={<Feed />} />
+        <Route path='/feed/:number' element={<Feed />} />
+        <Route path='/ingredients/:id' element={<ConstructorPage />} />
 
-        {/* Защищённые маршруты для неавторизованных (login/register/forgot/reset) */}
         <Route
           path='/login'
           element={
@@ -65,7 +87,6 @@ const App: FC = () => {
           }
         />
 
-        {/* Защищённые маршруты для авторизованных */}
         <Route
           path='/profile'
           element={
@@ -86,35 +107,45 @@ const App: FC = () => {
           path='/profile/orders/:number'
           element={
             <ProtectedRoute>
-              <Modal title='' onClose={handleCloseModal}>
-                <OrderInfo />
-              </Modal>
+              <ProfileOrders />
             </ProtectedRoute>
           }
         />
 
-        {/* Модальные окна, управляемые роутингом */}
-        <Route
-          path='/feed/:number'
-          element={
-            <Modal title='' onClose={handleCloseModal}>
-              <OrderInfo />
-            </Modal>
-          }
-        />
-        <Route
-          path='/ingredients/:id'
-          element={
-            <Modal title='Детали ингредиента' onClose={handleCloseModal}>
-              <IngredientDetails />
-            </Modal>
-          }
-        />
-
-        {/* 404 */}
         <Route path='*' element={<NotFound404 />} />
       </Routes>
-    </div>
+
+      {background && (
+        <Routes>
+          <Route
+            path='/ingredients/:id'
+            element={
+              <Modal title='Детали ингредиента' onClose={handleCloseModal}>
+                <IngredientDetails />
+              </Modal>
+            }
+          />
+          <Route
+            path='/feed/:number'
+            element={
+              <Modal title='Детали заказа' onClose={handleCloseModal}>
+                <OrderInfo />
+              </Modal>
+            }
+          />
+          <Route
+            path='/profile/orders/:number'
+            element={
+              <ProtectedRoute>
+                <Modal title='Детали заказа' onClose={handleCloseModal}>
+                  <OrderInfo />
+                </Modal>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      )}
+    </>
   );
 };
 
