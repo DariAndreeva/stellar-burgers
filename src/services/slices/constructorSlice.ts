@@ -1,49 +1,41 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { TConstructorIngredient } from '@utils-types';
-
-type TConstructorState = {
-  bun: TConstructorIngredient | null;
-  ingredients: TConstructorIngredient[];
-};
-
-const initialState: TConstructorState = {
-  bun: null,
-  ingredients: []
-};
+import { TConstructorIngredient, TIngredient } from '@utils-types';
+import { v4 as uuidv4 } from 'uuid';
+import { RootState } from '../store';
 
 export const constructorSlice = createSlice({
-  name: 'constructor',
-  initialState,
+  name: 'constructorBurger',
+  initialState: {
+    bun: null as TConstructorIngredient | null,
+    ingredients: [] as TConstructorIngredient[]
+  },
   reducers: {
-    addIngredient(state, action: PayloadAction<TConstructorIngredient>) {
-      if (action.payload.type === 'bun') {
-        state.bun = action.payload;
-      } else {
-        state.ingredients.push(action.payload);
-      }
+    addIngredient: {
+      reducer: (state, action: PayloadAction<TConstructorIngredient>) => {
+        if (action.payload.type === 'bun') {
+          state.bun = action.payload;
+        } else {
+          state.ingredients.push(action.payload);
+        }
+      },
+      prepare: (ingredient: TIngredient) => ({
+        payload: { ...ingredient, id: uuidv4() }
+      })
     },
-    removeIngredient(state, action: PayloadAction<string>) {
+    removeIngredient: (state, action: PayloadAction<string>) => {
       state.ingredients = state.ingredients.filter(
         (item) => item.id !== action.payload
       );
     },
-    moveIngredientUp(state, action: PayloadAction<number>) {
-      const index = action.payload;
-      if (index > 0) {
-        const item = state.ingredients[index];
-        state.ingredients.splice(index, 1);
-        state.ingredients.splice(index - 1, 0, item);
-      }
+    moveIngredient: (
+      state,
+      action: PayloadAction<{ from: number; to: number }>
+    ) => {
+      const { from, to } = action.payload;
+      const [moved] = state.ingredients.splice(from, 1);
+      state.ingredients.splice(to, 0, moved);
     },
-    moveIngredientDown(state, action: PayloadAction<number>) {
-      const index = action.payload;
-      if (index < state.ingredients.length - 1) {
-        const item = state.ingredients[index];
-        state.ingredients.splice(index, 1);
-        state.ingredients.splice(index + 1, 0, item);
-      }
-    },
-    clearConstructor(state) {
+    clearConstructor: (state) => {
       state.bun = null;
       state.ingredients = [];
     }
@@ -53,14 +45,24 @@ export const constructorSlice = createSlice({
 export const {
   addIngredient,
   removeIngredient,
-  moveIngredientUp,
-  moveIngredientDown,
+  moveIngredient,
   clearConstructor
 } = constructorSlice.actions;
 
-export default constructorSlice.reducer;
+export const selectConstructorBun = (state: RootState) =>
+  state.constructorBurger.bun;
+export const selectConstructorIngredients = (state: RootState) =>
+  state.constructorBurger.ingredients;
+export const selectConstructorItems = (state: RootState) =>
+  state.constructorBurger;
 
-export const selectConstructorBun = (state: any) =>
-  state.constructor?.bun ?? null;
-export const selectConstructorIngredients = (state: any) =>
-  state.constructor?.ingredients ?? [];
+export const selectTotalPrice = (state: RootState) => {
+  const bun = state.constructorBurger.bun;
+  const ingredients = state.constructorBurger.ingredients;
+  return (
+    (bun ? bun.price * 2 : 0) +
+    ingredients.reduce((sum, item) => sum + item.price, 0)
+  );
+};
+
+export default constructorSlice.reducer;

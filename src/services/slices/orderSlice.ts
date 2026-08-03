@@ -1,62 +1,46 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { TOrder } from '@utils-types';
-import { getOrdersApi } from '../../utils/burger-api';
+import { getOrdersApi, orderBurgerApi } from '@api';
+import { RootState } from '../store';
 
-type TOrdersState = {
-  orders: TOrder[];
-  loading: boolean;
-  error: string | null;
-};
+export const getOrders = createAsyncThunk('orders/getAll', getOrdersApi);
+export const orderBurger = createAsyncThunk('orders/create', orderBurgerApi);
 
-const initialState: TOrdersState = {
-  orders: [],
-  loading: false,
-  error: null
-};
-
-export const getOrders = createAsyncThunk<
-  TOrder[],
-  void,
-  { rejectValue: string }
->('orders/getOrders', async (_, { rejectWithValue }) => {
-  try {
-    const response = await getOrdersApi();
-    return response;
-  } catch (error: any) {
-    return rejectWithValue(error.message || 'Ошибка получения заказов');
-  }
-});
-
-export const ordersSlice = createSlice({
+const orderSlice = createSlice({
   name: 'orders',
-  initialState,
-  reducers: {},
+  initialState: {
+    orders: [] as TOrder[],
+    orderRequest: false,
+    orderModalData: null as any
+  },
+  reducers: {
+    clearOrderModal: (state) => {
+      state.orderModalData = null;
+    }
+  },
   extraReducers: (builder) => {
     builder
-      .addCase(getOrders.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
       .addCase(getOrders.fulfilled, (state, action) => {
-        state.loading = false;
         state.orders = action.payload;
       })
-      .addCase(getOrders.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload || 'Ошибка получения заказов';
+      .addCase(orderBurger.pending, (state) => {
+        state.orderRequest = true;
+      })
+      .addCase(orderBurger.fulfilled, (state, action) => {
+        state.orderRequest = false;
+        state.orderModalData = action.payload.order;
+      })
+      .addCase(orderBurger.rejected, (state) => {
+        state.orderRequest = false;
       });
   }
 });
 
-export default ordersSlice.reducer;
+export const { clearOrderModal } = orderSlice.actions;
+export const selectOrders = (state: RootState) => state.orders.orders;
+export const selectOrderModalData = (state: RootState) =>
+  state.orders.orderModalData;
+export const selectOrderRequest = (state: RootState) =>
+  state.orders.orderRequest;
 
-// Селекторы с явной типизацией
-export const selectOrders = (state: { orders: TOrdersState }): TOrder[] =>
-  state.orders.orders;
-
-export const selectOrdersLoading = (state: { orders: TOrdersState }): boolean =>
-  state.orders.loading;
-
-export const selectOrdersError = (state: {
-  orders: TOrdersState;
-}): string | null => state.orders.error;
+export default orderSlice.reducer;

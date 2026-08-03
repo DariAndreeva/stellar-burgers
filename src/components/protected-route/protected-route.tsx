@@ -1,7 +1,10 @@
-import { FC } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { FC, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector } from '../../services/store';
-import { selectUser } from '../../services/slices/userSlice';
+import {
+  selectUser,
+  selectIsAuthChecked
+} from '../../services/slices/userSlice';
 
 type TProtectedRouteProps = {
   children: React.ReactElement;
@@ -13,17 +16,31 @@ export const ProtectedRoute: FC<TProtectedRouteProps> = ({
   onlyUnAuth
 }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const user = useSelector(selectUser);
+  const isAuthChecked = useSelector(selectIsAuthChecked);
 
-  // Если маршрут только для неавторизованных (login/register)
-  if (onlyUnAuth && user) {
-    const { from } = location.state || { from: { pathname: '/' } };
-    return <Navigate to={from} />;
+  useEffect(() => {
+    if (!isAuthChecked) return;
+
+    if (onlyUnAuth && user) {
+      const from = location.state?.from || { pathname: '/' };
+      navigate(from, { replace: true });
+    } else if (!onlyUnAuth && !user) {
+      navigate('/login', { state: { from: location }, replace: true });
+    }
+  }, [isAuthChecked, onlyUnAuth, user, location, navigate]);
+
+  if (!isAuthChecked) {
+    return null;
   }
 
-  // Если маршрут только для авторизованных (profile)
+  if (onlyUnAuth && user) {
+    return null;
+  }
+
   if (!onlyUnAuth && !user) {
-    return <Navigate to='/login' state={{ from: location }} />;
+    return null;
   }
 
   return children;

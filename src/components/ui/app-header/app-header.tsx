@@ -1,5 +1,4 @@
 import React, { FC } from 'react';
-import { Link } from 'react-router-dom';
 import styles from './app-header.module.css';
 import { TAppHeaderUIProps } from './type';
 import {
@@ -8,48 +7,73 @@ import {
   Logo,
   ProfileIcon
 } from '@zlden/react-developer-burger-ui-components';
+import { NavLink } from 'react-router-dom';
 
-export const AppHeaderUI: FC<TAppHeaderUIProps> = ({
-  userName,
-  activeLink
-}) => (
+export const AppHeaderUI: FC<TAppHeaderUIProps> = ({ userName }) => (
   <header className={styles.header}>
     <nav className={`${styles.menu} p-4`}>
       <div className={styles.menu_part_left}>
-        <Link
+        <NavLink
           to='/'
-          className={`${styles.link} ${activeLink === 'constructor' ? styles.link_active : ''}`}
+          className={({ isActive }) =>
+            `${styles.link} ${isActive ? styles.link_active : ''}`
+          }
         >
-          <BurgerIcon
-            type={activeLink === 'constructor' ? 'primary' : 'secondary'}
-          />
-          <p className='text text_type_main-default ml-2 mr-10'>Конструктор</p>
-        </Link>
-        <Link
+          {({ isActive }) => (
+            <>
+              <BurgerIcon type={isActive ? 'primary' : 'secondary'} />
+              <p
+                className={`text text_type_main-default ml-2 mr-10 ${isActive ? '' : 'text_color_inactive'}`}
+              >
+                Конструктор
+              </p>
+            </>
+          )}
+        </NavLink>
+
+        <NavLink
           to='/feed'
-          className={`${styles.link} ${activeLink === 'feed' ? styles.link_active : ''}`}
+          className={({ isActive }) =>
+            `${styles.link} ${isActive ? styles.link_active : ''}`
+          }
         >
-          <ListIcon type={activeLink === 'feed' ? 'primary' : 'secondary'} />
-          <p className='text text_type_main-default ml-2'>Лента заказов</p>
-        </Link>
+          {({ isActive }) => (
+            <>
+              <ListIcon type={isActive ? 'primary' : 'secondary'} />
+              <p
+                className={`text text_type_main-default ml-2 ${isActive ? '' : 'text_color_inactive'}`}
+              >
+                Лента заказов
+              </p>
+            </>
+          )}
+        </NavLink>
       </div>
+
       <div className={styles.logo}>
-        <Link to='/'>
+        <NavLink to='/'>
           <Logo className='' />
-        </Link>
+        </NavLink>
       </div>
+
       <div className={styles.link_position_last}>
-        <Link
+        <NavLink
           to='/profile'
-          className={`${styles.link} ${activeLink === 'profile' ? styles.link_active : ''}`}
+          className={({ isActive }) =>
+            `${styles.link} ${isActive ? styles.link_active : ''}`
+          }
         >
-          <ProfileIcon
-            type={activeLink === 'profile' ? 'primary' : 'secondary'}
-          />
-          <p className='text text_type_main-default ml-2'>
-            {userName || 'Личный кабинет'}
-          </p>
-        </Link>
+          {({ isActive }) => (
+            <>
+              <ProfileIcon type={isActive ? 'primary' : 'secondary'} />
+              <p
+                className={`text text_type_main-default ml-2 ${isActive ? '' : 'text_color_inactive'}`}
+              >
+                {userName || 'Личный кабинет'}
+              </p>
+            </>
+          )}
+        </NavLink>
       </div>
     </nav>
   </header>

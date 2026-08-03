@@ -1,82 +1,52 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { TOrder } from '@utils-types';
-import { getFeedsApi } from '../../utils/burger-api';
+import { TOrder, TOrdersData } from '@utils-types';
+import { getFeedsApi, getOrderByNumberApi } from '@api';
+import { RootState } from '../store';
 
-type TFeedState = {
-  orders: TOrder[];
-  total: number;
-  totalToday: number;
-  loading: boolean;
-  error: string | null;
-};
+export const getFeeds = createAsyncThunk('feed/getAll', getFeedsApi);
 
-const initialState: TFeedState = {
-  orders: [],
-  total: 0,
-  totalToday: 0,
-  loading: false,
-  error: null
-};
-
-export const getFeeds = createAsyncThunk<
-  { orders: TOrder[]; total: number; totalToday: number },
-  void,
-  { rejectValue: string }
->('feed/getFeeds', async (_, { rejectWithValue }) => {
-  try {
-    const response = await getFeedsApi();
-    return response;
-  } catch (error: any) {
-    return rejectWithValue(error.message || 'Ошибка получения ленты заказов');
+export const getOrderByNumber = createAsyncThunk(
+  'feed/getByNumber',
+  async (number: number) => {
+    const response = await getOrderByNumberApi(number);
+    return response.orders[0];
   }
-});
+);
 
-export const feedSlice = createSlice({
+const feedSlice = createSlice({
   name: 'feed',
-  initialState,
-  reducers: {
-    addOrder: (state, action) => {
-      // Добавляем новый заказ в начало списка, если его ещё нет
-      const exists = state.orders.find(
-        (order) => order._id === action.payload._id
-      );
-      if (!exists) {
-        state.orders.unshift(action.payload);
-
-        // Обновляем статистику
-        state.total += 1;
-        if (action.payload.status === 'done') {
-          state.totalToday += 1;
-        }
-      }
-    }
-  },
+  initialState: {
+    orders: [] as TOrder[],
+    total: 0,
+    totalToday: 0,
+    currentOrder: null as TOrder | null,
+    loading: false
+  } as TOrdersData & { currentOrder: TOrder | null; loading: boolean },
+  reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(getFeeds.pending, (state) => {
         state.loading = true;
-        state.error = null;
       })
       .addCase(getFeeds.fulfilled, (state, action) => {
-        state.loading = false;
         state.orders = action.payload.orders;
         state.total = action.payload.total;
         state.totalToday = action.payload.totalToday;
-      })
-      .addCase(getFeeds.rejected, (state, action) => {
         state.loading = false;
-        state.error = action.payload || 'Ошибка получения ленты заказов';
+      })
+      .addCase(getFeeds.rejected, (state) => {
+        state.loading = false;
+      })
+      .addCase(getOrderByNumber.fulfilled, (state, action) => {
+        state.currentOrder = action.payload;
       });
   }
 });
 
-export const { addOrder } = feedSlice.actions;
+export const selectFeedOrders = (state: RootState) => state.feed.orders;
+export const selectFeedTotal = (state: RootState) => state.feed.total;
+export const selectFeedTotalToday = (state: RootState) => state.feed.totalToday;
+export const selectCurrentOrder = (state: RootState) => state.feed.currentOrder;
+export const selectFeedLoading = (state: RootState) => state.feed.loading;
 
 export default feedSlice.reducer;
-
-// Селекторы
-export const selectFeedOrders = (state: any) => state.feed?.orders ?? [];
-export const selectFeedTotal = (state: any) => state.feed?.total ?? 0;
-export const selectFeedTotalToday = (state: any) => state.feed?.totalToday ?? 0;
-export const selectFeedLoading = (state: any) => state.feed?.loading ?? false;
-export const selectFeedError = (state: any) => state.feed?.error ?? null;

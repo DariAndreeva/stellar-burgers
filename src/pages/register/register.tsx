@@ -1,37 +1,40 @@
 import { FC, SyntheticEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useDispatch, useSelector } from '../../services/store';
-import { registerUser, selectUserError } from '../../services/slices/userSlice';
+import { useDispatch } from '../../services/store';
+import { registerUser } from '../../services/slices/userSlice';
 import { RegisterUI } from '@ui-pages';
 
 export const Register: FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const error = useSelector(selectUserError);
 
   const [userName, setUserName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
 
   const handleSubmit = (e: SyntheticEvent) => {
     e.preventDefault();
-    // Отправляем thunk и при успехе переходим на главную
-    dispatch(registerUser({ name: userName, email, password })).then((res) => {
-      if (registerUser.fulfilled.match(res)) {
-        navigate('/');
-      }
-    });
+    setError('');
+    dispatch(registerUser({ name: userName, email, password }))
+      .unwrap()
+      .then(() => {
+        navigate('/', { replace: true });
+      })
+      .catch((err) => {
+        setError(err.message || 'Ошибка регистрации');
+      });
   };
 
   return (
     <RegisterUI
-      errorText={error || ''}
-      userName={userName}
-      setUserName={setUserName}
+      errorText={error}
       email={email}
-      setEmail={setEmail}
+      userName={userName}
       password={password}
+      setEmail={setEmail}
       setPassword={setPassword}
+      setUserName={setUserName}
       handleSubmit={handleSubmit}
     />
   );

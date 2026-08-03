@@ -1,12 +1,8 @@
-import { FC, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { useDispatch, useSelector } from '../../services/store';
-import {
-  fetchIngredients,
-  selectIngredients
-} from '../../services/slices/ingredientsSlice';
-import { getUser, selectIsAuthChecked } from '../../services/slices/userSlice';
-import { getCookie } from '../../utils/cookie';
+import { useDispatch } from '../../services/store';
+import { fetchIngredients } from '../../services/slices/ingredientsSlice';
+import { checkUserAuth } from '../../services/slices/userSlice';
 
 import {
   ConstructorPage,
@@ -19,23 +15,18 @@ import {
   Register,
   ResetPassword
 } from '@pages';
-import { Modal, OrderInfo, IngredientDetails, AppHeader } from '@components';
-import { ProtectedRoute } from '../protected-route';
 
-const App: FC = () => {
+import { Modal, OrderInfo, IngredientDetails, AppHeader } from '@components';
+import { ProtectedRoute } from '../protected-route/protected-route';
+
+const App = () => {
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
-  const ingredients = useSelector(selectIngredients);
-  const isAuthChecked = useSelector(selectIsAuthChecked);
 
   useEffect(() => {
     dispatch(fetchIngredients());
-
-    // Восстановление сессии при перезагрузке
-    if (getCookie('accessToken')) {
-      dispatch(getUser());
-    }
+    dispatch(checkUserAuth());
   }, [dispatch]);
 
   const handleCloseModal = () => {
@@ -45,14 +36,15 @@ const App: FC = () => {
   const background = location.state?.background;
 
   return (
-    <>
+    <div className='App'>
       <AppHeader />
 
       <Routes location={background || location}>
         <Route path='/' element={<ConstructorPage />} />
         <Route path='/feed' element={<Feed />} />
-        <Route path='/feed/:number' element={<Feed />} />
-        <Route path='/ingredients/:id' element={<ConstructorPage />} />
+
+        <Route path='/ingredients/:id' element={<IngredientDetails />} />
+        <Route path='/feed/:number' element={<OrderInfo />} />
 
         <Route
           path='/login'
@@ -107,7 +99,7 @@ const App: FC = () => {
           path='/profile/orders/:number'
           element={
             <ProtectedRoute>
-              <ProfileOrders />
+              <OrderInfo />
             </ProtectedRoute>
           }
         />
@@ -128,7 +120,7 @@ const App: FC = () => {
           <Route
             path='/feed/:number'
             element={
-              <Modal title='Детали заказа' onClose={handleCloseModal}>
+              <Modal title='Информация о заказе' onClose={handleCloseModal}>
                 <OrderInfo />
               </Modal>
             }
@@ -137,7 +129,7 @@ const App: FC = () => {
             path='/profile/orders/:number'
             element={
               <ProtectedRoute>
-                <Modal title='Детали заказа' onClose={handleCloseModal}>
+                <Modal title='Информация о заказе' onClose={handleCloseModal}>
                   <OrderInfo />
                 </Modal>
               </ProtectedRoute>
@@ -145,7 +137,7 @@ const App: FC = () => {
           />
         </Routes>
       )}
-    </>
+    </div>
   );
 };
 

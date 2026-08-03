@@ -16,7 +16,10 @@ export const BurgerConstructorUI: FC<BurgerConstructorUIProps> = ({
   price,
   orderModalData,
   onOrderClick,
-  closeOrderModal
+  closeOrderModal,
+  handleDelete,
+  handleMoveUp,
+  handleMoveDown
 }) => (
   <section className={styles.burger_constructor}>
     {constructorItems.bun ? (
@@ -45,6 +48,9 @@ export const BurgerConstructorUI: FC<BurgerConstructorUIProps> = ({
               index={index}
               totalItems={constructorItems.ingredients.length}
               key={item.id}
+              handleClose={() => handleDelete(item.id)}
+              handleMoveUp={() => handleMoveUp(index)}
+              handleMoveDown={() => handleMoveDown(index)}
             />
           )
         )

@@ -1,44 +1,28 @@
-import { FC, useEffect } from 'react';
-import { useSelector, useDispatch } from '../../services/store';
+import { useEffect } from 'react';
+import { useDispatch, useSelector } from '../../services/store';
 import {
-  selectIsIngredientsLoading,
-  selectIngredientsError,
+  fetchIngredients,
   selectIngredients,
-  fetchIngredients
+  selectIngredientsLoading
 } from '../../services/slices/ingredientsSlice';
 
 import styles from './constructor-page.module.css';
-
 import { BurgerIngredients } from '../../components';
 import { BurgerConstructor } from '../../components';
 import { Preloader } from '../../components/ui';
+import { FC } from 'react';
 
 export const ConstructorPage: FC = () => {
   const dispatch = useDispatch();
-  const isLoading = useSelector(selectIsIngredientsLoading);
-  const error = useSelector(selectIngredientsError);
   const ingredients = useSelector(selectIngredients);
+  const isLoading = useSelector(selectIngredientsLoading);
 
   useEffect(() => {
     dispatch(fetchIngredients());
   }, [dispatch]);
 
-  if (isLoading) {
-    return (
-      <main className={styles.containerMain}>
-        <Preloader />
-      </main>
-    );
-  }
-
-  if (error) {
-    return (
-      <main className={styles.containerMain}>
-        <p className={`text text_type_main-medium ${styles.error}`}>
-          Ошибка загрузки ингредиентов: {error}
-        </p>
-      </main>
-    );
+  if (isLoading || !ingredients.length) {
+    return <Preloader />;
   }
 
   return (

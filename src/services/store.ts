@@ -6,17 +6,17 @@ import {
 } from 'react-redux';
 
 import ingredientsReducer from './slices/ingredientsSlice';
-import burgerConstructorReducer from './slices/burgerConstructorSlice';
+import constructorReducer from './slices/constructorSlice';
 import userReducer from './slices/userSlice';
 import feedReducer from './slices/feedSlice';
-import ordersReducer from './slices/orderSlice';
+import orderReducer from './slices/orderSlice';
 
 const rootReducer = {
   ingredients: ingredientsReducer,
-  burgerConstructor: burgerConstructorReducer,
+  constructorBurger: constructorReducer,
   user: userReducer,
   feed: feedReducer,
-  orders: ordersReducer // <-- Добавь этот редьюсер
+  orders: orderReducer
 };
 
 const store = configureStore({

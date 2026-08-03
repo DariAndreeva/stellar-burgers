@@ -1,68 +1,65 @@
-import { FC, useMemo } from 'react';
-import { useSelector, useDispatch } from '../../services/store';
-import { useNavigate } from 'react-router-dom';
+import { FC } from 'react';
+import { useDispatch, useSelector } from '../../services/store';
 import {
-  selectConstructorBun,
-  selectConstructorIngredients,
-  selectOrderRequest,
+  selectConstructorItems,
+  selectTotalPrice,
+  removeIngredient,
+  moveIngredient,
+  clearConstructor
+} from '../../services/slices/constructorSlice';
+import {
   selectOrderModalData,
-  sendOrder,
-  clearConstructor,
-  resetOrderState
-} from '../../services/slices/burgerConstructorSlice';
-import { TConstructorIngredient } from '@utils-types';
+  selectOrderRequest,
+  orderBurger,
+  clearOrderModal
+} from '../../services/slices/orderSlice';
+import { selectUser } from '../../services/slices/userSlice';
+import { useNavigate } from 'react-router-dom';
 import { BurgerConstructorUI } from '@ui';
 
 export const BurgerConstructor: FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const bun = useSelector(selectConstructorBun);
-  const ingredients = useSelector(selectConstructorIngredients);
+  const constructorItems = useSelector(selectConstructorItems);
   const orderRequest = useSelector(selectOrderRequest);
   const orderModalData = useSelector(selectOrderModalData);
-
-  const constructorItems = { bun, ingredients };
+  const user = useSelector(selectUser);
+  const price = useSelector(selectTotalPrice);
 
   const onOrderClick = () => {
     if (!constructorItems.bun || orderRequest) return;
 
-    // Для теста: если пользователь не авторизован (user === null),
-    // редиректим на /login.
-    // ПОКА ЧТО закомментируй эту проверку, чтобы протестировать заказ:
+    if (!user) {
+      navigate('/login');
+      return;
+    }
 
-    // const user = useSelector((state: any) => state.user?.user);
-    // if (!user) {
-    //   navigate('/login');
-    //   return;
-    // }
-
-    // Формируем массив ID ингредиентов в правильном порядке
-    const ingredientsIds = [
+    const ingredientsId = [
       constructorItems.bun._id,
-      ...constructorItems.ingredients.map(
-        (item: TConstructorIngredient) => item._id
-      ),
+      ...constructorItems.ingredients.map((item) => item._id),
       constructorItems.bun._id
     ];
 
-    dispatch(sendOrder(ingredientsIds));
+    dispatch(orderBurger(ingredientsId));
   };
 
   const closeOrderModal = () => {
-    dispatch(resetOrderState());
+    dispatch(clearOrderModal());
     dispatch(clearConstructor());
   };
 
-  const price = useMemo(
-    () =>
-      (constructorItems.bun ? constructorItems.bun.price * 2 : 0) +
-      constructorItems.ingredients.reduce(
-        (s: number, v: TConstructorIngredient) => s + v.price,
-        0
-      ),
-    [constructorItems.bun, constructorItems.ingredients]
-  );
+  const handleDelete = (id: string) => {
+    dispatch(removeIngredient(id));
+  };
+
+  const handleMoveUp = (index: number) => {
+    dispatch(moveIngredient({ from: index, to: index - 1 }));
+  };
+
+  const handleMoveDown = (index: number) => {
+    dispatch(moveIngredient({ from: index, to: index + 1 }));
+  };
 
   return (
     <BurgerConstructorUI
@@ -72,6 +69,9 @@ export const BurgerConstructor: FC = () => {
       orderModalData={orderModalData}
       onOrderClick={onOrderClick}
       closeOrderModal={closeOrderModal}
+      handleDelete={handleDelete}
+      handleMoveUp={handleMoveUp}
+      handleMoveDown={handleMoveDown}
     />
   );
 };

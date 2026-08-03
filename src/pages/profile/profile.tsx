@@ -1,32 +1,23 @@
-import { ProfileUI } from '@ui-pages'; // или откуда ты импортируешь
+import { ProfileUI } from '@ui-pages';
 import { FC, SyntheticEvent, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from '../../services/store';
 import {
-  getUser,
-  updateUser,
-  logoutUser,
   selectUser,
-  selectIsAuthChecked
+  updateUser,
+  logoutUser
 } from '../../services/slices/userSlice';
+import { useNavigate } from 'react-router-dom';
 
 export const Profile: FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector(selectUser);
-  const isAuthChecked = useSelector(selectIsAuthChecked);
 
   const [formValue, setFormValue] = useState({
-    name: '',
-    email: '',
+    name: user?.name || '',
+    email: user?.email || '',
     password: ''
   });
-
-  useEffect(() => {
-    if (!isAuthChecked || !user) {
-      dispatch(getUser());
-    }
-  }, [dispatch, isAuthChecked, user]);
 
   useEffect(() => {
     if (user) {
@@ -45,14 +36,13 @@ export const Profile: FC = () => {
 
   const handleSubmit = (e: SyntheticEvent) => {
     e.preventDefault();
-    const dataToUpdate: any = {};
-    if (formValue.name !== user?.name) dataToUpdate.name = formValue.name;
-    if (formValue.email !== user?.email) dataToUpdate.email = formValue.email;
-    if (formValue.password) dataToUpdate.password = formValue.password;
-
-    if (Object.keys(dataToUpdate).length > 0) {
-      dispatch(updateUser(dataToUpdate));
-    }
+    dispatch(
+      updateUser({
+        name: formValue.name,
+        email: formValue.email,
+        password: formValue.password
+      })
+    );
   };
 
   const handleCancel = (e: SyntheticEvent) => {
@@ -71,7 +61,6 @@ export const Profile: FC = () => {
     }));
   };
 
-  // Функция выхода
   const handleLogout = () => {
     dispatch(logoutUser()).then(() => {
       navigate('/login');
@@ -85,7 +74,7 @@ export const Profile: FC = () => {
       handleCancel={handleCancel}
       handleSubmit={handleSubmit}
       handleInputChange={handleInputChange}
-      handleLogout={handleLogout} // <-- ДОБАВЬ ЭТУ СТРОКУ
+      handleLogout={handleLogout} // ПЕРЕДАЕМ ПРОПС
     />
   );
 };

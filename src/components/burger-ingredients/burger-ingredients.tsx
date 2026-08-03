@@ -1,13 +1,13 @@
 import { useState, useRef, useEffect, FC } from 'react';
 import { useInView } from 'react-intersection-observer';
-import { useSelector } from '../../services/store';
-import { selectIngredients } from '../../services/slices/ingredientsSlice';
 
 import { TTabMode, TIngredient } from '@utils-types';
 import { BurgerIngredientsUI } from '../ui/burger-ingredients';
+import { useSelector } from '../../services/store';
+import { selectIngredients } from '../../services/slices/ingredientsSlice';
 
 export const BurgerIngredients: FC = () => {
-  const ingredients = useSelector(selectIngredients) || [];
+  const ingredients = useSelector(selectIngredients);
 
   const buns = ingredients.filter((item: TIngredient) => item.type === 'bun');
   const mains = ingredients.filter((item: TIngredient) => item.type === 'main');
@@ -20,11 +20,15 @@ export const BurgerIngredients: FC = () => {
   const titleMainRef = useRef<HTMLHeadingElement>(null);
   const titleSaucesRef = useRef<HTMLHeadingElement>(null);
 
+  const isScrollingProgrammatically = useRef(false);
+
   const [bunsRef, inViewBuns] = useInView({ threshold: 0 });
   const [mainsRef, inViewFilling] = useInView({ threshold: 0 });
   const [saucesRef, inViewSauces] = useInView({ threshold: 0 });
 
   useEffect(() => {
+    if (isScrollingProgrammatically.current) return;
+
     if (inViewBuns) {
       setCurrentTab('bun');
     } else if (inViewSauces) {
@@ -36,12 +40,28 @@ export const BurgerIngredients: FC = () => {
 
   const onTabClick = (tab: string) => {
     setCurrentTab(tab as TTabMode);
+
+    isScrollingProgrammatically.current = true;
+
     if (tab === 'bun')
-      titleBunRef.current?.scrollIntoView({ behavior: 'smooth' });
+      titleBunRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
     if (tab === 'main')
-      titleMainRef.current?.scrollIntoView({ behavior: 'smooth' });
+      titleMainRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
     if (tab === 'sauce')
-      titleSaucesRef.current?.scrollIntoView({ behavior: 'smooth' });
+      titleSaucesRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+
+    setTimeout(() => {
+      isScrollingProgrammatically.current = false;
+    }, 500);
   };
 
   return (

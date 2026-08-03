@@ -4,6 +4,7 @@ import { ConstructorElement } from '@zlden/react-developer-burger-ui-components'
 import { BurgerConstructorElementUIProps } from './type';
 import { MoveButton } from '@zlden/react-developer-burger-ui-components';
 
+// ВЕРНУЛИ ОРИГИНАЛЬНОЕ ИМЯ BurgerConstructorElementUI
 export const BurgerConstructorElementUI: FC<BurgerConstructorElementUIProps> =
   memo(
     ({
