@@ -6,11 +6,9 @@ import {
   updateUser,
   logoutUser
 } from '../../services/slices/userSlice';
-import { useNavigate } from 'react-router-dom';
 
 export const Profile: FC = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const user = useSelector(selectUser);
 
   const [formValue, setFormValue] = useState({
@@ -42,7 +40,11 @@ export const Profile: FC = () => {
         email: formValue.email,
         password: formValue.password
       })
-    );
+    )
+      .unwrap()
+      .catch((err) => {
+        console.error('Ошибка обновления профиля:', err);
+      });
   };
 
   const handleCancel = (e: SyntheticEvent) => {
@@ -62,9 +64,7 @@ export const Profile: FC = () => {
   };
 
   const handleLogout = () => {
-    dispatch(logoutUser()).then(() => {
-      navigate('/login');
-    });
+    dispatch(logoutUser());
   };
 
   return (
@@ -74,7 +74,7 @@ export const Profile: FC = () => {
       handleCancel={handleCancel}
       handleSubmit={handleSubmit}
       handleInputChange={handleInputChange}
-      handleLogout={handleLogout} // ПЕРЕДАЕМ ПРОПС
+      handleLogout={handleLogout}
     />
   );
 };

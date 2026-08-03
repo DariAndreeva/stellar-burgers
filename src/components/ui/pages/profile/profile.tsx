@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { useLocation } from 'react-router-dom'; // <-- Добавь этот импорт
+import { useLocation } from 'react-router-dom';
 
 import { Button, Input } from '@zlden/react-developer-burger-ui-components';
 import styles from './profile.module.css';
@@ -24,7 +24,7 @@ export const ProfileUI: FC<ProfileUIProps> = ({
       <div className={`mt-30 mr-15 ${styles.menu}`}>
         <ProfileMenuUI
           pathname={location.pathname}
-          handleLogout={handleLogout} // <-- Передаём в правильный пропс
+          handleLogout={handleLogout}
         />
       </div>
       <form

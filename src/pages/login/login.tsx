@@ -1,12 +1,10 @@
 import { FC, SyntheticEvent, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useDispatch } from '../../services/store';
 import { loginUser } from '../../services/slices/userSlice';
 import { LoginUI } from '@ui-pages';
 
 export const Login: FC = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,9 +15,6 @@ export const Login: FC = () => {
     setError('');
     dispatch(loginUser({ email, password }))
       .unwrap()
-      .then(() => {
-        navigate('/', { replace: true });
-      })
       .catch((err) => {
         setError(err.message || 'Ошибка входа');
       });

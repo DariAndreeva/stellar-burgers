@@ -1,12 +1,10 @@
 import { FC, SyntheticEvent, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useDispatch } from '../../services/store';
 import { registerUser } from '../../services/slices/userSlice';
 import { RegisterUI } from '@ui-pages';
 
 export const Register: FC = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
 
   const [userName, setUserName] = useState('');
   const [email, setEmail] = useState('');
@@ -18,9 +16,6 @@ export const Register: FC = () => {
     setError('');
     dispatch(registerUser({ name: userName, email, password }))
       .unwrap()
-      .then(() => {
-        navigate('/', { replace: true });
-      })
       .catch((err) => {
         setError(err.message || 'Ошибка регистрации');
       });

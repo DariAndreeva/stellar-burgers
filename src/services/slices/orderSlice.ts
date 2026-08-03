@@ -11,7 +11,7 @@ const orderSlice = createSlice({
   initialState: {
     orders: [] as TOrder[],
     orderRequest: false,
-    orderModalData: null as any
+    orderModalData: null as TOrder | null
   },
   reducers: {
     clearOrderModal: (state) => {
@@ -28,7 +28,10 @@ const orderSlice = createSlice({
       })
       .addCase(orderBurger.fulfilled, (state, action) => {
         state.orderRequest = false;
-        state.orderModalData = action.payload.order;
+        state.orderModalData = {
+          ...action.payload.order,
+          ingredients: []
+        };
       })
       .addCase(orderBurger.rejected, (state) => {
         state.orderRequest = false;
