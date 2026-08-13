@@ -1,36 +1,69 @@
-import { FC, useMemo } from 'react';
-import { TConstructorIngredient } from '@utils-types';
+import { FC } from 'react';
+import { useDispatch, useSelector } from '../../services/store';
+import {
+  selectConstructorItems,
+  selectTotalPrice,
+  removeIngredient,
+  moveIngredient,
+  clearConstructor
+} from '../../services/slices/constructorSlice';
+import {
+  selectOrderModalData,
+  selectOrderRequest,
+  orderBurger,
+  clearOrderModal
+} from '../../services/slices/orderSlice';
+import { selectUser } from '../../services/slices/userSlice';
+import { useNavigate } from 'react-router-dom';
 import { BurgerConstructorUI } from '@ui';
 
 export const BurgerConstructor: FC = () => {
-  /** TODO: взять переменные constructorItems, orderRequest и orderModalData из стора */
-  const constructorItems = {
-    bun: {
-      price: 0
-    },
-    ingredients: []
-  };
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
 
-  const orderRequest = false;
-
-  const orderModalData = null;
+  const constructorItems = useSelector(selectConstructorItems);
+  const orderRequest = useSelector(selectOrderRequest);
+  const orderModalData = useSelector(selectOrderModalData);
+  const user = useSelector(selectUser);
+  const price = useSelector(selectTotalPrice);
 
   const onOrderClick = () => {
     if (!constructorItems.bun || orderRequest) return;
+
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    const ingredientsId = [
+      constructorItems.bun._id,
+      ...constructorItems.ingredients.map((item) => item._id),
+      constructorItems.bun._id
+    ];
+
+    dispatch(orderBurger(ingredientsId))
+      .unwrap()
+      .then(() => {
+        dispatch(clearConstructor());
+      })
+      .catch(() => {});
   };
-  const closeOrderModal = () => {};
 
-  const price = useMemo(
-    () =>
-      (constructorItems.bun ? constructorItems.bun.price * 2 : 0) +
-      constructorItems.ingredients.reduce(
-        (s: number, v: TConstructorIngredient) => s + v.price,
-        0
-      ),
-    [constructorItems]
-  );
+  const closeOrderModal = () => {
+    dispatch(clearOrderModal());
+  };
 
-  return null;
+  const handleDelete = (id: string) => {
+    dispatch(removeIngredient(id));
+  };
+
+  const handleMoveUp = (index: number) => {
+    dispatch(moveIngredient({ from: index, to: index - 1 }));
+  };
+
+  const handleMoveDown = (index: number) => {
+    dispatch(moveIngredient({ from: index, to: index + 1 }));
+  };
 
   return (
     <BurgerConstructorUI
@@ -40,6 +73,9 @@ export const BurgerConstructor: FC = () => {
       orderModalData={orderModalData}
       onOrderClick={onOrderClick}
       closeOrderModal={closeOrderModal}
+      handleDelete={handleDelete}
+      handleMoveUp={handleMoveUp}
+      handleMoveDown={handleMoveDown}
     />
   );
 };
