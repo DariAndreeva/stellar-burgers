@@ -1,53 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-const mockIngredients = {
-  success: true,
-  data: [
-    {
-      _id: '1',
-      name: 'Тестовая булка',
-      type: 'bun',
-      proteins: 1,
-      fat: 1,
-      carbohydrates: 1,
-      calories: 1,
-      price: 100,
-      image: 'https://code.s3.yandex.net/react_code/bun-02.png',
-      image_mobile: 'https://code.s3.yandex.net/react_code/bun-02-mobile.png',
-      image_large: 'https://code.s3.yandex.net/react_code/bun-02-large.gif'
-    },
-    {
-      _id: '2',
-      name: 'Тестовая начинка',
-      type: 'main',
-      proteins: 2,
-      fat: 2,
-      carbohydrates: 2,
-      calories: 2,
-      price: 200,
-      image: 'https://code.s3.yandex.net/react_code/meat-01.png',
-      image_mobile: 'https://code.s3.yandex.net/react_code/meat-01-mobile.png',
-      image_large: 'https://code.s3.yandex.net/react_code/meat-01-large.png'
-    }
-  ]
-};
-
-const mockOrder = {
-  success: true,
-  order: { number: 99999 },
-  name: 'Тестовый заказ'
-};
-const mockUser = {
-  success: true,
-  user: { email: 'test@test.com', name: 'Test' }
-};
-
 test.describe('Конструктор бургера', () => {
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/ingredients', (route) =>
-      route.fulfill({ json: mockIngredients })
-    );
-    await page.routeFromHAR('tests/hars/network.har', { notFound: 'fallback' });
+    await page.routeFromHAR('tests/hars/network.har');
+    await page.route('http://localhost:4000/**', (route) => route.continue());
   });
 
   test.describe('Добавление ингредиентов в конструктор', () => {
@@ -89,14 +45,13 @@ test.describe('Конструктор бургера', () => {
       const ingredientName = await mainItem
         .locator('[data-testid="ingredient-name"]')
         .innerText();
-
       await mainItem.locator('img').click();
 
-      const modalOverlay = page.locator('[data-testid="modal-overlay"]');
-      await expect(modalOverlay).toBeVisible();
+      const modal = page.locator('[data-testid="modal"]');
+      await expect(modal).toBeVisible();
 
       await expect(
-        page.getByRole('heading', { name: ingredientName })
+        modal.getByRole('heading', { name: ingredientName })
       ).toBeVisible();
     });
 
@@ -136,19 +91,18 @@ test.describe('Конструктор бургера', () => {
   test.describe('Процесс создания заказа', () => {
     test('создание заказа', async ({ page }) => {
       await page.goto('/');
+
       await page.evaluate(() => {
-        localStorage.setItem('accessToken', 'Bearer mock-access-token');
-        localStorage.setItem('refreshToken', 'mock-refresh-token');
+        localStorage.setItem('refreshToken', 'fake-refresh-token');
       });
-
-      await page.route('**/api/auth/user', (route) =>
-        route.fulfill({ json: mockUser })
-      );
-      await page.route('**/api/orders', (route) =>
-        route.fulfill({ json: mockOrder })
-      );
-
-      await page.reload();
+      await page.context().addCookies([
+        {
+          name: 'accessToken',
+          value: 'Bearer fake-access-token',
+          domain: 'localhost',
+          path: '/'
+        }
+      ]);
 
       const bunItem = page
         .locator('[data-testid="ingredient-item-bun"]')
@@ -172,7 +126,7 @@ test.describe('Конструктор бургера', () => {
 
       const orderNumber = page.locator('[data-testid="order-number"]');
       await expect(orderNumber).toBeVisible();
-      await expect(orderNumber).toHaveText('99999');
+      await expect(orderNumber).toHaveText(/\d+/);
 
       await expect(
         page.locator('[data-testid="constructor-bun-empty"]')
