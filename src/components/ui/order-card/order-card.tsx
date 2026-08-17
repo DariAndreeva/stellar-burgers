@@ -1,5 +1,5 @@
 import React, { FC, memo } from 'react';
-import { Link, useLocation } from 'react-router-dom'; // <-- Добавлен useLocation
+import { Link, useLocation } from 'react-router-dom';
 import {
   CurrencyIcon,
   FormattedDate
@@ -12,13 +12,13 @@ import { OrderStatus } from '@components';
 
 export const OrderCardUI: FC<OrderCardUIProps> = memo(
   ({ orderInfo, maxIngredients, locationState }) => {
-    const location = useLocation(); // <-- Получаем текущее местоположение
+    const location = useLocation();
 
     return (
       <Link
         to={orderInfo.number.toString()}
         relative='path'
-        state={{ ...locationState, background: location }} // <-- Добавляем background в state
+        state={{ ...locationState, background: location }}
         className={`p-6 mb-4 mr-2 ${styles.order}`}
       >
         <div className={styles.order_info}>
